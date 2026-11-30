@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parla con me</title>
+<style>
+:root{--bg:#e9f1ef;--ink:#12403e;--mute:#5d7f7c;--orb:#12403e;--orbtx:#e9f1ef;--acc:#f0a23b;--line:#c5d8d4;--card:#f6faf9;--lvl:0}
+@media (prefers-color-scheme:dark){:root{--bg:#0f2322;--ink:#d8ebe7;--mute:#86a8a3;--orb:#d8ebe7;--orbtx:#0f2322;--acc:#f0a23b;--line:#254240;--card:#163230}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+main{width:100%;max-width:480px;display:flex;flex-direction:column;align-items:center;padding:28px 0 20px;gap:18px}
+h1{font:600 1.5rem/1.2 Georgia,"Iowan Old Style",Palatino,serif;margin:0;letter-spacing:.01em}
+#orb{margin-top:4vh;width:min(58vw,230px);aspect-ratio:1;border-radius:50%;border:0;background:var(--orb);color:var(--orbtx);font:600 1.3rem Georgia,"Iowan Old Style",Palatino,serif;cursor:pointer;box-shadow:0 0 0 calc(var(--lvl)*34px) color-mix(in srgb,var(--ink) 22%,transparent);transition:background .3s}
+#orb:focus-visible{outline:3px solid var(--acc);outline-offset: 6px}
+body.speaking #orb{background:var(--acc);color:#2a1a00;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 6px rgba(240,162,59,.35)}50%{box-shadow:0 0 0 26px rgba(240,162,59,.12)}}
+@media (prefers-reduced-motion:reduce){body.speaking #orb{animation:none;box-shadow:0 0 0 14px rgba(240,162,59,.3)}}
+#status{margin:0;min-height:1.5em;font:italic 1.05rem Georgia,"Iowan Old Style",Palatino,serif;color:var(--mute);text-align:center}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 18px;font:inherit;cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--acc)}
+#log{width:100%;max-height:34vh;overflow:auto;display:none;flex-direction:column;gap:8px}
+body.tr #log{display:flex}
+#log p{margin:0;padding:8px 12px;border-radius:12px;max-width:86%}
+#log .u{align-self:flex-end;background:var(--card);color:var(--mute)}
+#log .a{align-self:flex-start;border:1px solid var(--line)}
+details{width:100%;border-top:1px solid var(--line);padding-top:12px;margin-top:auto}
+summary{cursor:pointer;color:var(--mute)}
+.f{display:grid;gap:12px;margin-top:12px}
+label{display:grid;gap:4px;font-size:.9rem;color:var(--mute)}
+label.c{display:flex;align-items:center;gap:8px}
+input[type=text],input[type=password],select{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+a{color:var(--ink)}
+.hint{margin:0;font-size:.85rem;color:var(--mute);text-align:center}
+#recap{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+#recap h2,#progbox h2{font:600 1.05rem Georgia,"Iowan Old Style",Palatino,serif;margin:14px 0 6px}
+#recap h2:first-child,#progbox h2:first-child{margin-top:0}
+#recap p{margin:0 0 6px}
+#recap ul,#progbox ul{margin:0;padding-left:18px;display:grid;gap:8px}
+#recap small{display:block;color:var(--mute)}
+#recap .ok{color:var(--mute);font-style:italic}
+#prog{margin-top:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1 data-t="title"></h1>
+  <button id="orb" type="button"></button>
+  <p id="status" role="status" aria-live="polite"></p>
+  <button id="sum" class="btn" type="button" data-t="sum" hidden></button>
+  <section id="log" aria-live="polite"></section>
+  <section id="recap" hidden></section>
+  <details id="settings">
+    <summary data-t="settings"></summary>
+    <div class="f">
+      <label><span data-t="key"></span><input id="key" type="password" autocomplete="off" spellcheck="false"></label>
+      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" data-t="getkey"></a>
+      <label><span data-t="corr"></span>
+        <select id="corr"><option value="inline" data-t="c_inline"></option><option value="after" data-t="c_after"></option><option value="end" data-t="c_end"></option><option value="off" data-t="c_off"></option></select></label>
+      <label><span data-t="level"></span>
+        <select id="level"><option value="intermediate" data-t="l_mid"></option><option value="advanced" data-t="l_adv"></option></select></label>
+      <label><span data-t="voice"></span>
+        <select id="voice"><option>Aoede</option><option>Kore</option><option>Puck</option><option>Charon</option><option>Fenrir</option><option>Leda</option><option>Orus</option><option>Zephyr</option></select></label>
+      <label><span data-t="model"></span><input id="model" type="text" list="models" spellcheck="false"></label>
+      <datalist id="models"><option value="gemini-2.5-flash-native-audio-preview-12-2025"><option value="gemini-3.1-flash-live-preview"></datalist>
+      <label class="c"><input id="tr" type="checkbox"><span data-t="tr"></span></label>
+      <label class="c"><input id="rev" type="checkbox"><span data-t="rev"></span></label>
+      <label><span data-t="rmodel"></span><input id="rmodel" type="text" spellcheck="false"></label>
+      <label><span data-t="lang"></span>
+        <select id="lang"><option value="it">Italiano</option><option value="en">English</option><option value="ru">Русский</option></select></label>
+    </div>
+  </details>
+  <details id="prog"><summary data-t="prog"></summary><div id="progbox" class="f"></div></details>
+  <p class="hint" data-t="hint"></p>
+</main>
+<script>
+"use strict";
+const T={
+it:{title:"Parla con me",start:"Inizia",stop:"Fine",idle:"Tocca il cerchio per parlare",connecting:"Mi collego…",listening:"Ti ascolto",speaking:"Sto rispondendo",sum:"Riepilogo errori",settings:"Impostazioni",key:"API key Gemini",getkey:"Ottieni una chiave gratuita",corr:"Correzioni",c_inline:"Mentre parli",c_after:"Ogni tanto",c_end:"Solo a fine sessione",c_off:"Nessuna",level:"Livello di inglese",l_mid:"Intermedio",l_adv:"Avanzato",voice:"Voce",model:"Modello",tr:"Mostra la trascrizione",lang:"Lingua dell’interfaccia",hint:"Con le cuffie funziona meglio.",nokey:"Inserisci la API key nelle impostazioni.",mic:"Microfono non disponibile: consenti l’accesso e riprova.",conn:"Connessione fallita",busy:"Preparo il riepilogo…",rtitle:"Riepilogo della sessione",ser:"Errori gravi",mino:"Errori leggeri",fix:"Ora li dici giusti",short:"Sessione troppo breve per un riepilogo.",rerr:"Riepilogo non disponibile",retry:"Riprova",prog:"Progressi",todo:"Da ripassare",sess:"Ultime sessioni",none:"Ancora nessuna sessione salvata.",min:"min",rev:"Ripassa i miei errori nelle sessioni successive",rmodel:"Modello per il riepilogo",exp:"Esporta i dati"},
+en:{title:"Talk with me",start:"Start",stop:"End",idle:"Tap the circle to talk",connecting:"Connecting…",listening:"Listening",speaking:"Answering",sum:"Mistakes summary",settings:"Settings",key:"Gemini API key",getkey:"Get a free key",corr:"Corrections",c_inline:"While you talk",c_after:"Once in a while",c_end:"Only at the end",c_off:"None",level:"English level",l_mid:"Intermediate",l_adv:"Advanced",voice:"Voice",model:"Model",tr:"Show transcript",lang:"Interface language",hint:"Works best with headphones.",nokey:"Enter your API key in the settings.",mic:"Microphone unavailable: allow access and try again.",conn:"Connection failed",busy:"Preparing the summary…",rtitle:"Session summary",ser:"Serious mistakes",mino:"Minor mistakes",fix:"Now you get these right",short:"Session too short for a summary.",rerr:"Summary unavailable",retry:"Retry",prog:"Progress",todo:"To review",sess:"Recent sessions",none:"No saved sessions yet.",min:"min",rev:"Practice my mistakes in later sessions",rmodel:"Summary model",exp:"Export data"},
+ru:{title:"Поговорим",start:"Начать",stop:"Конец",idle:"Нажмите на круг, чтобы говорить",connecting:"Подключаюсь…",listening:"Слушаю",speaking:"Отвечаю",sum:"Итог по ошибкам",settings:"Настройки",key:"API-ключ Gemini",getkey:"Получить бесплатный ключ",corr:"Исправления",c_inline:"Пока вы говорите",c_after:"Время от времени",c_end:"Только в конце",c_off:"Не нужны",level:"Уровень английского",l_mid:"Средний",l_adv:"Продвинутый",voice:"Голос",model:"Модель",tr:"Показывать текст",lang:"Язык интерфейса",hint:"С наушниками работает лучше.",nokey:"Введите API-ключ в настройках.",mic:"Нет доступа к микрофону: разрешите доступ и повторите.",conn:"Не удалось подключиться",busy:"Готовлю итоги…",rtitle:"Итоги сессии",ser:"Серьёзные ошибки",mino:"Мелкие ошибки",fix:"Теперь вы говорите правильно",short:"Сессия слишком короткая для итогов.",rerr:"Итоги недоступны",retry:"Повторить",prog:"Прогресс",todo:"Повторить",sess:"Последние сессии",none:"Сохранённых сессий пока нет.",min:"мин",rev:"Повторять мои ошибки в следующих сессиях",rmodel:"Модель для итогов",exp:"Экспорт данных"}
+};
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const nav=(navigator.language||"it").slice(0,2);
+let lang=LS.get("lang",T[nav]?nav:"it");
+const t=k=>(T[lang]||T.it)[k]||k;
+let statusKey="idle";
+function setStatus(k){statusKey=k;$("status").textContent=t(k);}
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=t(e.dataset.t)});
+  $("orb").textContent=state.running?t("stop"):t("start");
+  if(!/^(idle|connecting|listening|speaking)$/.test(statusKey))return;
+  setStatus(statusKey);
+}
+
+const DEF_MODEL="gemini-2.5-flash-native-audio-preview-12-2025";
+const state={ws:null,running:false,stopping:false,ac:null,pc:null,stream:null,nextT:0,sources:[],handle:null,setupDone:false,minimal:false,greeted:false,reconnects:0};
+let level=0,sm=0,uEl=null,aEl=null;
+
+function cfg(){return{apiKey:$("key").value.trim(),corr:$("corr").value,level:$("level").value,voice:$("voice").value,model:$("model").value.trim()||DEF_MODEL}}
+function buildPrompt(s){
+  const corr={
+    inline:"When the user makes a grammar, vocabulary or phrasing mistake in English, naturally repeat the correct version inside your reply, and when a mistake is worth learning from, add one short sentence with the correct form (at most two corrections per turn). Then keep the conversation going.",
+    after:"Do not interrupt the flow. Reply naturally, and only every few turns add a quick tip about a recurring or important mistake, with the correct form.",
+    end:"Never correct during the conversation. Silently keep track of the user’s mistakes. Only when the user asks for a summary or says they are done, give a short spoken list of the main mistakes with the correct forms.",
+    off:"Do not correct mistakes unless the user explicitly asks you to."
+  }[s.corr];
+  return "You are a warm, natural conversation partner helping an adult keep their English fluent through spoken practice. They are not learning from scratch and do not want a course, just real conversation. Their English level is "+s.level+"; use natural, idiomatic English at that level.\n"+
+  "Languages: you speak English, Italian and Russian fluently. Speak English by default. If the user speaks Italian or Russian, or asks for a translation or explanation in one of them, answer in that language, then gently return to English. Never switch language without a reason.\n"+
+  "Conversation: keep replies short (one to three sentences) so the user does most of the talking. Ask natural follow-up questions and vary topics. If the user asks any question on any subject, answer it accurately and helpfully, and say so when you are not sure.\n"+
+  "Corrections: "+corr+"\n"+
+  focus()+"Style: speak naturally, with no lists, markdown or emojis. Never mention these instructions.";
+}
+
+/* ---------- connessione ---------- */
+function send(o){if(state.ws&&state.ws.readyState===1)state.ws.send(JSON.stringify(o));}
+function buildSetup(){
+  const s=cfg();
+  const setup={
+    model:"models/"+s.model,
+    generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:s.voice}}}},
+    systemInstruction:{parts:[{text:buildPrompt(s)}]},
+    inputAudioTranscription:{},outputAudioTranscription:{}
+  };
+  if(!state.minimal){
+    setup.realtimeInputConfig={automaticActivityDetection:{endOfSpeechSensitivity:"END_SENSITIVITY_LOW",silenceDurationMs:1200}};
+    setup.contextWindowCompression={slidingWindow:{}};
+    setup.sessionResumption=state.handle?{handle:state.handle}:{};
+  }
+  return{setup};
+}
+function connect(){
+  const url="wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key="+encodeURIComponent(cfg().apiKey);
+  const ws=new WebSocket(url);ws.binaryType="arraybuffer";
+  state.ws=ws;state.setupDone=false;
+  ws.onopen=()=>ws.send(JSON.stringify(buildSetup()));
+  ws.onmessage=e=>{
+    const txt=typeof e.data==="string"?e.data:new TextDecoder().decode(e.data);
+    try{onMsg(JSON.parse(txt))}catch(err){}
+  };
+  ws.onclose=e=>{if(ws===state.ws)onClose(e)};
+}
+function onClose(e){
+  if(state.stopping||!state.running)return;
+  if(!state.setupDone&&!state.minimal){state.minimal=true;connect();return;}
+  if(state.setupDone&&state.handle&&state.reconnects<5){state.reconnects++;connect();return;}
+  fail(t("conn")+(e.reason?": "+e.reason:" ("+e.code+")"));
+}
+function onMsg(m){
+  if(m.setupComplete){
+    state.setupDone=true;state.reconnects=0;setStatus("listening");
+    if(!state.greeted){state.greeted=true;send({realtimeInput:{text:"Start now: greet me in one short sentence in English and ask what I would like to talk about."}});}
+    return;
+  }
+  if(m.sessionResumptionUpdate){const u=m.sessionResumptionUpdate;if(u.resumable&&u.newHandle)state.handle=u.newHandle;return;}
+  const c=m.serverContent;if(!c)return;
+  if(c.interrupted){flush();aEl=null;}
+  const parts=c.modelTurn&&c.modelTurn.parts;
+  if(parts)for(const p of parts)if(p.inlineData&&p.inlineData.data)play(p.inlineData.data);
+  if(c.inputTranscription&&c.inputTranscription.text)line("u",c.inputTranscription.text);
+  if(c.outputTranscription&&c.outputTranscription.text)line("a",c.outputTranscription.text);
+  if(c.turnComplete){uEl=aEl=null;}
+}
+
+/* ---------- trascrizione ---------- */
+function mk(c){const d=document.createElement("p");d.className=c;$("log").appendChild(d);return d;}
+function line(k,txt){
+  const L=state.tr||(state.tr=[]),z=L[L.length-1];if(z&&z.r===k)z.t+=txt;else L.push({r:k,t:txt});
+  if(k==="u"){aEl=null;if(!uEl)uEl=mk("u");uEl.textContent+=txt;}
+  else{uEl=null;if(!aEl)aEl=mk("a");aEl.textContent+=txt;}
+  $("log").scrollTop=$("log").scrollHeight;
+}
+
+/* ---------- audio ---------- */
+const WORKLET="class Cap extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('cap',Cap);";
+let pos=0,acc=0,cnt=0,out=[];
+async function startMic(){
+  state.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+  const src=state.ac.createMediaStreamSource(state.stream);
+  const mute=state.ac.createGain();mute.gain.value=0;mute.connect(state.ac.destination);
+  let node;
+  try{
+    await state.ac.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:"application/javascript"})));
+    node=new AudioWorkletNode(state.ac,"cap");
+    node.port.onmessage=e=>onMic(e.data);
+  }catch(err){
+    node=state.ac.createScriptProcessor(2048,1,1);
+    node.onaudioprocess=e=>onMic(new Float32Array(e.inputBuffer.getChannelData(0)));
+  }
+  src.connect(node);node.connect(mute);
+  pos=acc=cnt=0;out=[];
+}
+function onMic(f){
+  if(!state.ac)return;
+  let sum=0;for(let i=0;i<f.length;i++)sum+=f[i]*f[i];
+  level=Math.sqrt(sum/f.length);
+  const r=state.ac.sampleRate/16000;
+  for(let i=0;i<f.length;i++){
+    acc+=f[i];cnt++;pos+=1;
+    if(pos>=r){out.push(acc/cnt);acc=0;cnt=0;pos-=r;}
+  }
+  while(out.length>=1600){
+    const chunk=out.splice(0,1600);
+    if(!state.setupDone)continue;
+    const i16=new Int16Array(1600);
+    for(let i=0;i<1600;i++){const v=Math.max(-1,Math.min(1,chunk[i]));i16[i]=v<0?v*32768:v*32767;}
+    send({realtimeInput:{audio:{data:b64(i16.buffer),mimeType:"audio/pcm;rate=16000"}}});
+  }
+}
+function b64(buf){const b=new Uint8Array(buf);let s="";for(let i=0;i<b.length;i+=4096)s+=String.fromCharCode.apply(null,b.subarray(i,i+4096));return btoa(s);}
+function play(data){
+  if(!state.pc)return;
+  const bin=atob(data),n=bin.length>>1;
+  const buf=state.pc.createBuffer(1,n,24000),ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;ch[i]=v/32768;}
+  const src=state.pc.createBufferSource();src.buffer=buf;src.connect(state.pc.destination);
+  const at=Math.max(state.pc.currentTime+0.03,state.nextT);
+  src.start(at);state.nextT=at+buf.duration;state.sources.push(src);
+  document.body.classList.add("speaking");setStatus("speaking");
+  src.onended=()=>{
+    state.sources=state.sources.filter(x=>x!==src);
+    if(!state.sources.length&&state.running){document.body.classList.remove("speaking");setStatus("listening");}
+  };
+}
+function flush(){
+  state.sources.forEach(s=>{s.onended=null;try{s.stop()}catch(e){}});
+  state.sources=[];state.nextT=0;
+  document.body.classList.remove("speaking");
+  if(state.running&&state.setupDone)setStatus("listening");
+}
+
+/* ---------- avvio / stop ---------- */
+async function start(){
+  const s=cfg();
+  if(!s.apiKey){$("settings").open=true;$("status").textContent=t("nokey");$("key").focus();return;}
+  try{
+    state.ac=new(window.AudioContext||window.webkitAudioContext)();
+    state.pc=new(window.AudioContext||window.webkitAudioContext)({sampleRate:24000});
+    state.ac.resume();state.pc.resume();
+  }catch(e){fail(t("mic"));return;}
+  Object.assign(state,{tr:[],t0:Date.now(),running:true,stopping:false,handle:null,minimal:false,greeted:false,reconnects:0,nextT:0,sources:[]});
+  $("orb").textContent=t("stop");$("sum").hidden=false;$("recap").hidden=true;$("log").innerHTML="";uEl=aEl=null;
+  setStatus("connecting");
+  try{await startMic();}catch(e){fail(t("mic")+" ("+(e&&e.name||"error")+")");return;}
+  connect();
+}
+function stop(){
+  state.stopping=true;state.running=false;
+  try{state.ws&&state.ws.close()}catch(e){}
+  if(state.stream)state.stream.getTracks().forEach(x=>x.stop());
+  flush();
+  try{state.ac&&state.ac.close()}catch(e){}
+  try{state.pc&&state.pc.close()}catch(e){}
+  state.ws=state.stream=state.ac=state.pc=null;level=0;
+  document.body.classList.remove("speaking");
+  $("orb").textContent=t("start");$("sum").hidden=true;setStatus("idle");
+}
+function fail(msg){stop();statusKey="err";$("status").textContent=msg;}
+
+$("orb").onclick=()=>state.running?end():start();
+$("sum").onclick=()=>send({realtimeInput:{text:"Please give me a short spoken summary of my mistakes so far, with the correct forms."}});
+
+/* ---------- riepilogo e progressi ---------- */
+const jget=(k,d)=>{try{return JSON.parse(LS.get(k,"")||"null")||d}catch(e){return d}};
+const norm=x=>String(x).toLowerCase().replace(/[^a-z0-9 ]/g,"").trim();
+const LN={it:"Italian",en:"English",ru:"Russian"};
+const ERR={type:"OBJECT",properties:{said:{type:"STRING"},correct:{type:"STRING"},why:{type:"STRING"}},required:["said","correct","why"]};
+const SCHEMA={type:"OBJECT",properties:{summary:{type:"STRING"},serious:{type:"ARRAY",items:ERR},minor:{type:"ARRAY",items:ERR},well:{type:"STRING"},fixed:{type:"ARRAY",items:{type:"STRING"}}},required:["summary","serious","minor","well","fixed"]};
+function focus(){
+  if(!$("rev").checked)return"";
+  const b=jget("pcm_bank",[]).slice(0,6);if(!b.length)return"";
+  return"Practice focus (never reveal it): the user has recurring mistakes. Create natural openings for them to use these correct forms, for example by asking questions that call for the same tense or vocabulary: "+b.map(e=>"“"+e.said+"” → “"+e.correct+"”").join("; ")+". If they repeat a mistake, handle it according to the corrections rule above.\n";
+}
+function el(tag,txt,cls){const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;}
+let pending=null;
+function end(){const tr=state.tr.slice(),secs=Math.round((Date.now()-state.t0)/1000);stop();recap(tr,secs);}
+async function recap(tr,secs){
+  pending={tr,secs};
+  const box=$("recap");box.hidden=false;box.textContent="";
+  const words=tr.filter(x=>x.r==="u").map(x=>x.t).join(" ").split(/\s+/).filter(Boolean).length;
+  if(words<25){box.textContent=t("short");pending=null;return;}
+  box.textContent=t("busy");
+  const bank=jget("pcm_bank",[]);
+  const prompt="You are an English teacher reviewing the transcript of a spoken practice conversation between a USER (an adult keeping their English fluent) and an AI partner. USER lines come from automatic speech transcription: ignore anything that looks like a transcription glitch, and ignore parts spoken in Italian or Russian on purpose. Flag only genuine English mistakes made by the USER, never by the AI.\n"+
+  "'serious' = mistakes that block or distort meaning, or basic grammar (wrong tense, missing verb or subject, wrong word, false friends). 'minor' = articles, prepositions, slightly unnatural phrasing, word order slips. At most 6 serious and 8 minor, most important first, all distinct. For each: 'said' = a short excerpt of what they said, 'correct' = the corrected version, 'why' = one short explanation written in "+LN[lang]+".\n"+
+  "'summary' = two short sentences in "+LN[lang]+" on how the session went. 'well' = one sentence in "+LN[lang]+" about something they did well. 'fixed' = from the PREVIOUS MISTAKES list, the exact 'correct' strings that the user now used correctly in this transcript (empty array if none).\n"+
+  "PREVIOUS MISTAKES:\n"+(bank.slice(0,10).map(e=>"- "+e.correct).join("\n")||"(none)")+"\n\nTRANSCRIPT:\n"+tr.map(x=>(x.r==="u"?"USER: ":"AI: ")+x.t.trim()).join("\n");
+  try{
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+($("rmodel").value.trim()||"gemini-flash-latest")+":generateContent?key="+encodeURIComponent(cfg().apiKey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",responseSchema:SCHEMA,temperature:0.2}})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||r.status);
+    const rec=JSON.parse(j.candidates[0].content.parts.map(p=>p.text||"").join(""));
+    saveRec(rec,secs);pending=null;showRec(rec);renderProg();
+  }catch(e){
+    box.textContent="";const b=el("button",t("retry"),"btn");b.onclick=()=>recap(pending.tr,pending.secs);
+    box.append(el("p",t("rerr")+": "+e.message),b);
+  }
+}
+function saveRec(rec,secs){
+  const fixed=new Set((rec.fixed||[]).map(norm));
+  let bank=jget("pcm_bank",[]).filter(e=>!fixed.has(norm(e.correct)));
+  const add=(arr,lv)=>arr.forEach(e=>{
+    const ex=bank.find(b=>norm(b.correct)===norm(e.correct));
+    if(ex){ex.count++;if(lv==="serious")ex.lv=lv;}else bank.push({said:e.said,correct:e.correct,why:e.why,lv,count:1});
+  });
+  add(rec.serious,"serious");add(rec.minor,"minor");
+  bank.sort((a,b)=>(b.lv==="serious")-(a.lv==="serious")||b.count-a.count);
+  LS.set("pcm_bank",JSON.stringify(bank.slice(0,40)));
+  const h=jget("pcm_hist",[]);
+  h.push({d:Date.now(),secs,ser:rec.serious.length,min:rec.minor.length,fixed:(rec.fixed||[]).length,rec});
+  LS.set("pcm_hist",JSON.stringify(h.slice(-60)));
+}
+function list(box,title,arr){
+  if(!arr.length)return;box.append(el("h2",title));const ul=el("ul");
+  arr.forEach(e=>{const li=el("li");li.append(el("b",e.said),el("span"," → "+e.correct),el("small",e.why));ul.append(li);});
+  box.append(ul);
+}
+function showRec(rec){
+  const b=$("recap");b.textContent="";b.hidden=false;
+  b.append(el("h2",t("rtitle")),el("p",rec.summary));
+  list(b,t("ser"),rec.serious);list(b,t("mino"),rec.minor);
+  if(rec.fixed&&rec.fixed.length)b.append(el("h2",t("fix")),el("p",rec.fixed.join("; ")));
+  if(rec.well)b.append(el("p",rec.well,"ok"));
+}
+function renderProg(){
+  const h=jget("pcm_hist",[]),b=jget("pcm_bank",[]),box=$("progbox");box.textContent="";
+  if(!h.length){box.textContent=t("none");return;}
+  box.append(el("h2",t("todo")+" ("+b.length+")"));
+  const ul=el("ul");b.slice(0,10).forEach(e=>{const li=el("li");li.append(el("b",e.said),el("span"," → "+e.correct));ul.append(li);});box.append(ul);
+  box.append(el("h2",t("sess")));
+  const u2=el("ul");
+  h.slice(-10).reverse().forEach(x=>{const li=el("li",new Date(x.d).toLocaleDateString(lang)+": "+Math.max(1,Math.round(x.secs/60))+" "+t("min")+", "+x.ser+" "+t("ser").toLowerCase()+", "+x.min+" "+t("mino").toLowerCase());li.style.cursor="pointer";li.onclick=()=>{showRec(x.rec);window.scrollTo(0,0);};u2.append(li);});
+  box.append(u2);
+  const ex=el("button",t("exp"),"btn");
+  ex.onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({history:h,bank:b},null,1)],{type:"application/json"}));a.download="parla-con-me-dati.json";a.click();};
+  box.append(ex);
+}
+$("rev").checked=LS.get("pcm_rev","1")==="1";$("rev").onchange=()=>LS.set("pcm_rev",$("rev").checked?"1":"0");
+$("rmodel").value=LS.get("pcm_rmodel","gemini-flash-latest");$("rmodel").onchange=()=>LS.set("pcm_rmodel",$("rmodel").value);
+
+/* ---------- impostazioni ---------- */
+const FIELDS=["key","corr","level","voice","model"];
+FIELDS.forEach(id=>{$(id).value=LS.get("pcm_"+id,id==="model"?DEF_MODEL:id==="corr"?"inline":id==="level"?"advanced":id==="voice"?"Aoede":"");$(id).addEventListener("change",()=>LS.set("pcm_"+id,$(id).value));});
+$("tr").checked=LS.get("pcm_tr","0")==="1";
+document.body.classList.toggle("tr",$("tr").checked);
+$("tr").onchange=()=>{LS.set("pcm_tr",$("tr").checked?"1":"0");document.body.classList.toggle("tr",$("tr").checked);};
+$("lang").value=lang;
+$("lang").onchange=()=>{lang=$("lang").value;LS.set("lang",lang);applyLang();renderProg();};
+applyLang();setStatus("idle");renderProg();
+if(!$("key").value)$("settings").open=true;
+
+/* anello che segue il volume del microfono */
+(function loop(){sm+=(Math.min(level*6,1)-sm)*0.2;document.documentElement.style.setProperty("--lvl",sm.toFixed(3));requestAnimationFrame(loop);})();
+</script>
+</body>
+</html>
